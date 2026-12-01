@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Roční shrnutí ŠAVŠ 2026</title>
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#FBF9F7,#141716);--card:light-dark(#fff,#1d211f);--ink:light-dark(#000,#F2F0EC);
+--mute:light-dark(#716F6C,#B4B0AA);--line:light-dark(#D8D4CD,#3a3d3b);
+--em:light-dark(#06403B,#77D0B6);--em-ink:light-dark(#FBF9F7,#06403B);--acc:light-dark(#00968B,#77D0B6);
+--warn:light-dark(#fbf1c9,#3d3720);--err:light-dark(#a3221a,#ff9a90)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Arial,Helvetica,sans-serif;overflow-x:clip}
+header{background:#06403B;color:#FBF9F7;padding:14px max(5vw,16px);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{font-weight:700;font-size:22px;letter-spacing:.02em;border:2px solid #FBF9F7;padding:2px 10px}
+main{max-width:760px;margin:0 auto;padding:clamp(24px,4vw,48px) 16px 64px}
+h1{font-size:clamp(30px,5vw,40px);line-height:1.1;margin:0 0 12px;text-wrap:balance;color:var(--em)}
+h2{font-size:20px;margin:0}
+.lead{max-width:65ch;margin:0 0 28px}
+.note{font-size:14px;color:var(--mute)}
+label{display:block;font-weight:700;margin:16px 0 4px}
+.hint{display:block;font-weight:400;font-size:14px;color:var(--mute)}
+.opt{font-weight:400;font-size:14px;color:var(--mute)}
+.req{color:var(--err)}
+input,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--mute);border-radius:4px;padding:10px 12px}
+textarea{min-height:96px;resize:vertical}
+input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+[aria-invalid=true]{border-color:var(--err);border-width:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px;margin:16px 0}
+.card-h{display:flex;align-items:center;gap:12px}.card-h h2{flex:1}
+button{font:inherit;font-size:16px;min-height:44px;padding:10px 18px;border-radius:4px;cursor:pointer;border:2px solid var(--em);background:transparent;color:var(--em)}
+button.pri{background:var(--em);color:var(--em-ink)}
+button.link{border:0;padding:6px 8px;text-decoration:underline}
+button:disabled{opacity:.55;cursor:wait}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:20px}
+.field-err{color:var(--err);font-size:14px;margin-top:4px}
+.box{background:var(--warn);border-radius:6px;padding:14px 16px;margin:16px 0}
+.box p{margin:0}.err{color:var(--err);font-weight:700}
+.done{border-left:6px solid var(--acc);background:var(--card);padding:24px;border-radius:6px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo" aria-label="ŠAVŠ">ŠAVŠ</span>
+  <span>Škoda Auto Vysoká škola</span>
+</header>
+<main id="app"><p>Načítám…</p></main>
+
+<script>
+// ===== NASTAVENÍ =====
+// Adresa webové aplikace z Google Apps Scriptu (končí /exec). Viz README.md.
+const SCRIPT_URL = 'SEM_VLOZTE_ADRESU_WEBOVE_APLIKACE';
+// Schválený seznam pracovišť pro našeptávač. Přispěvatel může napsat i vlastní text.
+const PRACOVISTE = [
+  // 'Katedra marketingu a managementu',
+  // 'Oddělení marketingové komunikace',
+];
+// =====================
+{
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const KEY = 'savs-shrnuti-2026';
+
+const empty = () => ({nazev:'', co:'', prinos:'', udaj:'', odkaz:''});
+let S = {jmeno:'', pracoviste:'', cards:[empty()], id:null, sending:false, error:''};
+try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && Array.isArray(d.cards) && d.cards.length) S = {...S, ...d, cards:d.cards.slice(0,3).map(c => ({...empty(), ...c})), sending:false, error:''}; } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({jmeno:S.jmeno, pracoviste:S.pracoviste, cards:S.cards, id:S.id})); } catch {} };
+const clear = () => { try { localStorage.removeItem(KEY); } catch {} };
+
+const FIELDS = [
+  ['nazev','Název výsledku',true,'Pojmenujte výsledek několika slovy.','input'],
+  ['co','Co se podařilo?',true,'Stručně popište, co se v roce 2026 uskutečnilo nebo změnilo.','textarea'],
+  ['prinos','Jaký to mělo přínos?',true,'Uveďte, komu výsledek pomohl nebo jaký měl význam pro školu.','textarea'],
+  ['udaj','Údaj nebo příklad',false,'Doplňte číslo, zpětnou vazbu nebo konkrétní příklad.','textarea'],
+  ['odkaz','Odkaz',false,'Připojte odkaz na výstup nebo podklad.','input']
+];
+
+function field(id, label, req, hint, type, value, err, extra = '') {
+  const aria = `${req ? 'aria-required="true"' : ''} ${err ? `aria-invalid="true" aria-describedby="${id}e"` : ''}`;
+  const ctl = type === 'input'
+    ? `<input id="${id}" value="${esc(value)}" ${aria} ${extra}>`
+    : `<textarea id="${id}" ${aria} ${extra}>${esc(value)}</textarea>`;
+  return `<label for="${id}">${label} ${req ? '<span class="req" aria-hidden="true">*</span>' : '<span class="opt">(volitelné)</span>'}${hint ? `<span class="hint">${hint}</span>` : ''}</label>${ctl}${err ? `<div class="field-err" id="${id}e">${err}</div>` : ''}`;
+}
+
+function render(errs = {}) {
+  app.innerHTML = `
+    <h1>Co se nám v roce 2026 podařilo</h1>
+    <p class="lead">Vyberte jeden až tři výsledky nebo aktivity ze své oblasti, které by podle vás měly zaznít v ročním shrnutí Škoda Auto Vysoké školy. U každého uveďte, čeho jste dosáhli a jaký to mělo přínos. Pokud máte k dispozici konkrétní údaj, příklad nebo odkaz, připojte jej.</p>
+    <form id="frm" novalidate>
+      ${field('jmeno','Jméno a příjmení',true,'','input',S.jmeno,errs.jmeno,'autocomplete="name" data-top="jmeno"')}
+      ${field('prac','Pracoviště nebo oblast',true,'Uveďte katedru, útvar nebo agendu, kterou zastřešujete. Platí pro všechny výsledky níže.','input',S.pracoviste,errs.prac,'list="pracList" autocomplete="off" data-top="pracoviste"')}
+      <datalist id="pracList">${PRACOVISTE.map(p => `<option value="${esc(p)}">`).join('')}</datalist>
+      <div class="hp" aria-hidden="true"><label for="web">Nevyplňujte</label><input id="web" tabindex="-1" autocomplete="off"></div>
+      ${S.cards.map((c, i) => `
+        <section class="card" aria-labelledby="ch${i}">
+          <div class="card-h"><h2 id="ch${i}">Výsledek ${i+1}</h2>
+            ${S.cards.length > 1 ? `<button type="button" class="link" data-remove="${i}">Odebrat výsledek ${i+1}</button>` : ''}</div>
+          ${FIELDS.map(([k,l,req,h,t]) => field(`f${i}_${k}`, l, req, h, t, c[k], errs[`f${i}_${k}`],
+              `data-i="${i}" data-k="${k}"` + (k === 'odkaz' ? ' type="url" inputmode="url" placeholder="https://"' : ''))).join('')}
+        </section>`).join('')}
+      <div class="row">
+        ${S.cards.length < 3 ? '<button type="button" id="add">Přidat další výsledek</button>' : '<span class="note">Navrhnout lze nejvýše tři výsledky.</span>'}
+      </div>
+      <div id="msg" aria-live="assertive">${S.error ? `<div class="box"><p class="err">${esc(S.error)}</p><p>Vyplněný obsah zůstal zachován. Zkuste odeslání zopakovat.</p></div>` : ''}</div>
+      <div class="row"><button type="submit" class="pri" id="send" ${S.sending ? 'disabled' : ''}>${S.sending ? 'Odesílám…' : 'Odeslat podklady'}</button></div>
+      <p class="note"><span class="req">*</span> povinné pole. Rozpracovaný formulář se průběžně ukládá v tomto prohlížeči.</p>
+    </form>`;
+  app.querySelectorAll('[data-top]').forEach(el => el.addEventListener('input', e => { S[e.target.dataset.top] = e.target.value; save(); }));
+  app.querySelectorAll('[data-k]').forEach(el => el.addEventListener('input', e => { S.cards[+e.target.dataset.i][e.target.dataset.k] = e.target.value; S.id = null; save(); }));
+  app.querySelectorAll('[data-remove]').forEach(b => b.addEventListener('click', () => { S.cards.splice(+b.dataset.remove, 1); S.id = null; save(); render(); $('#ch0').scrollIntoView({block:'nearest'}); }));
+  const add = $('#add'); if (add) add.addEventListener('click', () => { S.cards.push(empty()); S.id = null; save(); render(); document.getElementById(`f${S.cards.length-1}_nazev`).focus(); });
+  $('#frm').addEventListener('submit', e => { e.preventDefault(); submit(); });
+}
+
+function validate() {
+  const errs = {};
+  if (!S.jmeno.trim()) errs.jmeno = 'Vyplňte jméno a příjmení.';
+  if (!S.pracoviste.trim()) errs.prac = 'Vyplňte pracoviště nebo oblast.';
+  S.cards.forEach((c, i) => {
+    FIELDS.forEach(([k,,req]) => { if (req && !c[k].trim()) errs[`f${i}_${k}`] = 'Toto pole je povinné.'; });
+    if (c.odkaz.trim() && !/^https?:\/\/\S+$/i.test(c.odkaz.trim())) errs[`f${i}_odkaz`] = 'Zadejte celý odkaz začínající https://';
+  });
+  return errs;
+}
+
+async function submit() {
+  if (S.sending) return;                       // ochrana proti dvojkliku
+  const errs = validate();
+  if (Object.keys(errs).length) { S.error = ''; render(errs); const k = Object.keys(errs)[0]; document.getElementById(k === 'prac' ? 'prac' : k).focus(); return; }
+  if (!S.id) S.id = newId();                   // jeden pokus = jedno ID; opakování nevytvoří druhé podání
+  S.sending = true; S.error = ''; save(); render();
+  const payload = {id:S.id, web:$('#web').value, jmeno:S.jmeno.trim(), pracoviste:S.pracoviste.trim(),
+    body:S.cards.map(c => Object.fromEntries(Object.entries(c).map(([k,v]) => [k, v.trim()])))};
+  try {
+    const res = await fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(payload)});
+    const out = await res.json();
+    if (!out.ok) throw new Error(out.error || 'Uložení se nezdařilo.');
+    clear();
+    S = {jmeno:S.jmeno, pracoviste:S.pracoviste, cards:[empty()], id:null, sending:false, error:''};
+    app.innerHTML = `<div class="done" role="status"><h1 tabindex="-1">Děkujeme za zaslání podkladů k ročnímu shrnutí.</h1>
+      <div class="row"><button type="button" id="again">Zaslat další výsledky</button></div></div>`;
+    $('h1').focus();
+    $('#again').addEventListener('click', () => render());
+  } catch (e) {
+    S.sending = false;
+    S.error = (e && e.message && !/fetch|network|JSON/i.test(e.message)) ? e.message : 'Podklady se nepodařilo odeslat. Zkontrolujte připojení a zkuste to znovu.';
+    save(); render();
+  }
+}
+
+render();
+}
+</script>
+</body>
+</html>
