@@ -1,3 +1,4 @@
+/** @OnlyCurrentDoc */
 /**
  * Roční shrnutí ŠAVŠ 2026 – příjem podkladů do Google Tabulky.
  * Vložte do Rozšíření → Apps Script v tabulce a nasaďte jako webovou aplikaci
