@@ -8,8 +8,8 @@
 const LIST_PODKLADY = 'Podklady';
 const LIST_VYSTUP = 'Výstup';
 const HLAVICKA = ['Odesláno', 'Autor', 'Pracoviště nebo oblast', 'Název výsledku', 'Co se podařilo',
-  'Přínos', 'Údaj nebo příklad', 'Odkaz', 'Konečné znění', 'Zařadit do shrnutí', 'ID podání'];
-const SL = { zneni: 9, zaradit: 10, id: 11 };   // čísla sloupců (od 1)
+  'Přínos', 'Údaj nebo příklad', 'Odkaz', 'Návrh bodu', 'ID podání'];
+const SL = { zneni: 9, id: 10 };   // čísla sloupců (od 1)
 const MAX_DELKA = 4000;
 
 // ---------- příjem z webu ----------
@@ -32,11 +32,10 @@ function doPost(e) {
     const ted = new Date();
     const radky = data.body.map(b => [
       ted, bezpecne(data.jmeno), bezpecne(data.pracoviste), bezpecne(b.nazev), bezpecne(b.co),
-      bezpecne(b.prinos), bezpecne(b.udaj), bezpecne(b.odkaz), bezpecne(sablona(b)), false, id
+      bezpecne(b.prinos), bezpecne(b.udaj), bezpecne(b.odkaz), bezpecne(sablona(b)), id
     ]);
     const start = sh.getLastRow() + 1;
     sh.getRange(start, 1, radky.length, HLAVICKA.length).setValues(radky);
-    sh.getRange(start, SL.zaradit, radky.length, 1).insertCheckboxes();
     return odpoved({ ok: true });
   } catch (err) {
     return odpoved({ ok: false, error: 'Uložení se nezdařilo. Zkuste to prosím znovu.' });
@@ -81,7 +80,7 @@ function nastavList(sh) {
   sh.getRange(1, 1, 1, HLAVICKA.length).setValues([HLAVICKA])
     .setFontWeight('bold').setBackground('#06403B').setFontColor('#FBF9F7').setWrap(true);
   sh.setFrozenRows(1);
-  const sirky = [130, 160, 180, 200, 320, 320, 240, 200, 420, 90, 120];
+  const sirky = [130, 160, 180, 200, 320, 320, 240, 200, 420, 120];
   sirky.forEach((w, i) => sh.setColumnWidth(i + 1, w));
   sh.getRange('A:A').setNumberFormat('d. M. yyyy H:mm');
   sh.getRange('B:I').setWrap(true).setVerticalAlignment('top');
@@ -92,7 +91,7 @@ function nastavList(sh) {
 // ---------- menu pro editorku ----------
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Roční shrnutí')
-    .addItem('Sestavit vybrané body', 'sestavVybrane')
+    .addItem('Sestavit všechny body', 'sestavVse')
     .addSeparator()
     .addItem('Připravit tabulku (jen poprvé)', 'pripravit')
     .addToUi();
@@ -103,12 +102,12 @@ function pripravit() {
   SpreadsheetApp.getUi().alert('Tabulka je připravená. Pokračujte nasazením webové aplikace podle README.');
 }
 
-function sestavVybrane() {
+function sestavVse() {
   const ss = SpreadsheetApp.getActive();
   const sh = list();
   const n = sh.getLastRow() - 1;
   const data = n > 0 ? sh.getRange(2, 1, n, HLAVICKA.length).getValues() : [];
-  const vybrane = data.filter(r => r[SL.zaradit - 1] === true && txt(r[SL.zneni - 1]));
+  const vybrane = data.filter(r => txt(r[SL.zneni - 1]));
   const skupiny = {};
   vybrane.forEach(r => (skupiny[txt(r[2])] = skupiny[txt(r[2])] || []).push(r));
   const nazvy = Object.keys(skupiny).sort((a, b) => a.localeCompare(b, 'cs'));
@@ -124,7 +123,7 @@ function sestavVybrane() {
   if (!out) out = ss.insertSheet(LIST_VYSTUP);
   out.clear();
   out.setColumnWidth(1, 900);
-  out.getRange('A1').setValue('Vybrané body do ročního shrnutí (' + vybrane.length + ') – sestaveno ' +
+  out.getRange('A1').setValue('Všechny body do ročního shrnutí (' + vybrane.length + ') – sestaveno ' +
     Utilities.formatDate(new Date(), 'Europe/Prague', 'd. M. yyyy H:mm') + '. Označte buňky ve sloupci A od řádku 3 a zkopírujte.')
     .setFontColor('#716F6C');
   if (radky.length) {
@@ -132,7 +131,7 @@ function sestavVybrane() {
     rng.setNumberFormat('@').setValues(radky).setWrap(true).setFontWeight('normal');
     radky.forEach((r, i) => { if (r[0] && !String(r[0]).startsWith('• ')) out.getRange(3 + i, 1).setFontWeight('bold'); });
   } else {
-    out.getRange('A3').setValue('Zatím není zaškrtnutý žádný bod ve sloupci „Zařadit do shrnutí“.');
+    out.getRange('A3').setValue('Zatím nejsou odeslané žádné podklady.');
   }
   ss.setActiveSheet(out);
 }

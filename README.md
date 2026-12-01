@@ -1,6 +1,6 @@
 # Roční shrnutí ŠAVŠ 2026 – sběr podkladů
 
-Formulář na GitHub Pages, do kterého kolegové zadají jeden až tři výsledky. Odeslané podklady se ukládají do Google Tabulky, kde je editorka upraví a vybere do shrnutí.
+Formulář na GitHub Pages, do kterého kolegové zadají jeden až tři výsledky. Odeslané podklady se ukládají do Google Tabulky, odkud je editorka zpracuje do shrnutí.
 
 - `index.html` – formulář (GitHub Pages)
 - `apps-script/Code.gs` – skript, který přijímá podklady a zapisuje je do tabulky
@@ -29,10 +29,9 @@ Formulář na GitHub Pages, do kterého kolegové zadají jeden až tři výsled
 
 Tabulku jí nasdílejte jako běžný Google soubor (Sdílet → Editor). Kolegové s odkazem na formulář tabulku nevidí.
 
-- List **Podklady**: každý bod je jeden řádek. Sloupec **Konečné znění** je předvyplněný spojením názvu, popisu, přínosu a údaje a editorka ho přepisuje.
-- **Zařadit do shrnutí**: zaškrtnutím bod vyberete.
+- List **Podklady**: každý výsledek je jeden řádek. Sloupec **Návrh bodu** je předvyplněný spojením názvu, popisu, přínosu a údaje.
 - Filtrovat podle pracoviště: Data → Vytvořit filtr.
-- **Roční shrnutí → Sestavit vybrané body**: na listu **Výstup** vzniknou zaškrtnuté body jako odrážky seskupené podle pracovišť. Buňky od řádku 3 označte a zkopírujte. Menu lze spustit kdykoli znovu.
+- **Roční shrnutí → Sestavit všechny body**: na listu **Výstup** vzniknou všechny body jako odrážky seskupené podle pracovišť. Menu lze spustit kdykoli znovu.
 
 ## Dobré vědět
 
